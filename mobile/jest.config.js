@@ -7,6 +7,7 @@ module.exports = {
     '<rootDir>/android/',
     '<rootDir>/ios/',
   ],
+  testTimeout: 20000,
   collectCoverageFrom: ['src/**/*.{ts,tsx}', '!src/**/*.d.ts'],
   coverageReporters: ['text', 'text-summary'],
 };

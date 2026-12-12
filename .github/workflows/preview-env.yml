@@ -78,7 +78,7 @@ jobs:
         run: |
           set -euo pipefail
           docker build -t "${{ needs.prepare.outputs.backend_image }}" .
-          docker push "${{ needs.prepare.outputs.backend_image }}"
+          .github/scripts/docker-push.sh "${{ needs.prepare.outputs.backend_image }}"
       - name: Build and push the preview web image
         run: |
           set -euo pipefail
@@ -87,7 +87,7 @@ jobs:
             --build-arg VITE_DATA_SOURCE=api \
             -t "${{ needs.prepare.outputs.preview_image }}" \
             mobile
-          docker push "${{ needs.prepare.outputs.preview_image }}"
+          .github/scripts/docker-push.sh "${{ needs.prepare.outputs.preview_image }}"
 
   deploy:
     name: Deploy preview
