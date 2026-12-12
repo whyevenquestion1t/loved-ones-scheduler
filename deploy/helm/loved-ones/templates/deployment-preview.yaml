@@ -1,0 +1,89 @@
+{{- if .Values.previewWeb.enabled }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "loved-ones.webName" . }}
+  labels:
+    {{- include "loved-ones.labels" . | nindent 4 }}
+    app.kubernetes.io/component: web
+spec:
+  {{- if not .Values.previewWeb.autoscaling.enabled }}
+  replicas: {{ .Values.previewWeb.replicaCount }}
+  {{- end }}
+  revisionHistoryLimit: 3
+  selector:
+    matchLabels:
+      {{- include "loved-ones.selectorLabels" . | nindent 6 }}
+      app.kubernetes.io/component: web
+  template:
+    metadata:
+      labels:
+        {{- include "loved-ones.selectorLabels" . | nindent 8 }}
+        app.kubernetes.io/component: web
+    spec:
+      serviceAccountName: {{ include "loved-ones.serviceAccountName" . }}
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 15
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 101
+        runAsGroup: 101
+        fsGroup: 101
+        seccompProfile:
+          type: RuntimeDefault
+      {{- with .Values.global.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      containers:
+        - name: web
+          image: {{ include "loved-ones.previewImage" . | quote }}
+          imagePullPolicy: {{ .Values.previewWeb.image.pullPolicy }}
+          ports:
+            - name: http
+              containerPort: {{ .Values.previewWeb.service.port }}
+              protocol: TCP
+          env:
+            - name: API_BASE_URL
+              value: {{ include "loved-ones.previewApiBaseUrl" . | quote }}
+            - name: DATA_SOURCE
+              value: {{ .Values.previewWeb.dataSource | quote }}
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            initialDelaySeconds: {{ .Values.previewWeb.probes.readiness.initialDelaySeconds }}
+            periodSeconds: {{ .Values.previewWeb.probes.readiness.periodSeconds }}
+            timeoutSeconds: {{ .Values.previewWeb.probes.readiness.timeoutSeconds }}
+            failureThreshold: {{ .Values.previewWeb.probes.readiness.failureThreshold }}
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            initialDelaySeconds: {{ .Values.previewWeb.probes.liveness.initialDelaySeconds }}
+            periodSeconds: {{ .Values.previewWeb.probes.liveness.periodSeconds }}
+            timeoutSeconds: {{ .Values.previewWeb.probes.liveness.timeoutSeconds }}
+            failureThreshold: {{ .Values.previewWeb.probes.liveness.failureThreshold }}
+          resources:
+            {{- toYaml .Values.previewWeb.resources | nindent 12 }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+            - name: cache
+              mountPath: /var/cache/nginx
+            - name: logs
+              mountPath: /var/log/nginx
+      volumes:
+        - name: tmp
+          emptyDir: {}
+        - name: cache
+          emptyDir: {}
+        - name: logs
+          emptyDir: {}
+{{- end }}

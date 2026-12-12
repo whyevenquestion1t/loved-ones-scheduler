@@ -44,3 +44,31 @@ export function setPrivateEnv(patch: Partial<PrivateEnv>) {
 export function resetPrivateEnv() {
 	setPrivateEnv(defaults);
 }
+
+/** Live view of the private env, matching `$env/dynamic/private`. */
+export const env = {
+	get DATABASE_URL() {
+		return DATABASE_URL;
+	},
+	get OPENAI_API_KEY() {
+		return OPENAI_API_KEY;
+	},
+	get TWILIO_ACCOUNT_SID() {
+		return TWILIO_ACCOUNT_SID;
+	},
+	get TWILIO_AUTH_TOKEN() {
+		return TWILIO_AUTH_TOKEN;
+	},
+	get TWILIO_PHONE_NUMBER() {
+		return TWILIO_PHONE_NUMBER;
+	},
+	get STRIPE_SECRET_KEY() {
+		return STRIPE_SECRET_KEY;
+	},
+	get STRIPE_WEBHOOK_SECRET() {
+		return STRIPE_WEBHOOK_SECRET;
+	},
+	get PUBLIC_APP_URL() {
+		return PUBLIC_APP_URL;
+	}
+};

@@ -1,10 +1,10 @@
 import { json } from '@sveltejs/kit';
 import Stripe from 'stripe';
 import { PrismaClient } from '@prisma/client';
-import { STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET } from '$env/static/private';
+import { env } from '$env/dynamic/private';
 import type { RequestHandler } from './$types';
 
-const stripe = new Stripe(STRIPE_SECRET_KEY, {
+const stripe = new Stripe(env.STRIPE_SECRET_KEY ?? '', {
 	apiVersion: '2023-10-16'
 });
 
@@ -21,7 +21,7 @@ export const POST: RequestHandler = async ({ request }) => {
 	let event: Stripe.Event;
 
 	try {
-		event = stripe.webhooks.constructEvent(body, signature, STRIPE_WEBHOOK_SECRET);
+		event = stripe.webhooks.constructEvent(body, signature, env.STRIPE_WEBHOOK_SECRET ?? '');
 	} catch (error) {
 		console.error('Webhook signature verification failed:', error);
 		return json({ error: 'Invalid signature' }, { status: 400 });

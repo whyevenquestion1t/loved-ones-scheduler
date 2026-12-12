@@ -1,0 +1,57 @@
+backend:
+  replicaCount: 2
+  image:
+    pullPolicy: IfNotPresent
+  existingSecret: loved-ones-env
+  existingSecretOptional: false
+  resources:
+    requests:
+      cpu: 200m
+      memory: 256Mi
+    limits:
+      cpu: '1'
+      memory: 768Mi
+  autoscaling:
+    enabled: true
+    minReplicas: 2
+    maxReplicas: 8
+    targetCPUUtilizationPercentage: 70
+
+previewWeb:
+  replicaCount: 2
+  image:
+    pullPolicy: IfNotPresent
+  dataSource: api
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      cpu: 500m
+      memory: 256Mi
+  autoscaling:
+    enabled: true
+    minReplicas: 2
+    maxReplicas: 6
+    targetCPUUtilizationPercentage: 70
+
+migration:
+  hooks: pre-install,pre-upgrade
+  waitForDatabase: false
+  runAsInitContainer: false
+
+postgresql:
+  enabled: false
+
+ingress:
+  className: nginx
+  backendHost: lovedones.example.com
+  previewHost: preview.lovedones.example.com
+  tls:
+    enabled: true
+  certManager:
+    enabled: true
+    clusterIssuer: letsencrypt-prod
+
+previewEnv:
+  enabled: false

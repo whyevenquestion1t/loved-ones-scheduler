@@ -1,14 +1,16 @@
 import twilio from 'twilio';
-import { TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN, TWILIO_PHONE_NUMBER } from '$env/static/private';
+import { env } from '$env/dynamic/private';
 
 let client: any = null;
 
 function getTwilioClient() {
 	if (!client) {
-		if (!TWILIO_ACCOUNT_SID || !TWILIO_AUTH_TOKEN) {
+		const accountSid = env.TWILIO_ACCOUNT_SID ?? '';
+		const authToken = env.TWILIO_AUTH_TOKEN ?? '';
+		if (!accountSid || !authToken) {
 			throw new Error('Twilio credentials not configured');
 		}
-		client = twilio(TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN);
+		client = twilio(accountSid, authToken);
 	}
 	return client;
 }
@@ -26,7 +28,8 @@ export interface SendMessageResult {
 
 export async function sendSMS({ to, message }: SendMessageOptions): Promise<SendMessageResult> {
 	try {
-		if (!TWILIO_PHONE_NUMBER) {
+		const fromNumber = env.TWILIO_PHONE_NUMBER ?? '';
+		if (!fromNumber) {
 			throw new Error('Twilio phone number not configured');
 		}
 
@@ -41,7 +44,7 @@ export async function sendSMS({ to, message }: SendMessageOptions): Promise<Send
 		const twilioClient = getTwilioClient();
 		const result = await twilioClient.messages.create({
 			body: message,
-			from: TWILIO_PHONE_NUMBER,
+			from: fromNumber,
 			to: formattedPhoneNumber
 		});
 

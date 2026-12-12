@@ -129,6 +129,7 @@ PUBLIC_APP_URL="http://localhost:5173"
 - `GET /api/messages` - Get user messages
 - `DELETE /api/messages` - Cancel a message
 - `POST /api/messages` - Send message immediately
+- `GET /api/health` - Process health for Kubernetes probes
 
 ## How It Works
 
@@ -181,6 +182,8 @@ PUBLIC_APP_URL="http://localhost:5173"
 - `status` - Payment status
 
 ## Deployment
+
+Kubernetes is the supported way to run the API and the mobile web preview. The chart, container images, preview namespaces, and production deploy are described in [`deploy/README.md`](deploy/README.md).
 
 ### Environment Setup
 
@@ -276,7 +279,7 @@ npm run lint
 
 The React Native client and the browser preview have their own commands. See [`mobile/README.md`](mobile/README.md).
 
-GitHub Actions (`.github/workflows/ci.yml`) runs the backend check, lint, and coverage; the mobile typecheck, lint, Jest coverage, and web build; and the Playwright preview journey on pull requests and on pushes to `main`.
+GitHub Actions (`.github/workflows/ci.yml`) runs the backend check, lint, and coverage; the mobile typecheck, lint, Jest coverage, and web build; the Playwright preview journey; Helm lint and manifest validation; and both production image builds. Pull requests also publish ephemeral preview environments (`.github/workflows/preview-env.yml`), and pushes to `main` can deploy production (`.github/workflows/deploy-prod.yml`). See [`deploy/README.md`](deploy/README.md).
 
 ## Contributing
 

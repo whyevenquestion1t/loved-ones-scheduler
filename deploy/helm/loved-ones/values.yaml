@@ -1,0 +1,159 @@
+nameOverride: ''
+fullnameOverride: ''
+commonLabels: {}
+
+global:
+  imageRegistry: ghcr.io
+  # GitHub owner, lowercase. Workflows override this from the repository.
+  imageOwner: whyevenquestion1t
+  imagePullSecrets: []
+
+serviceAccount:
+  create: true
+  name: ''
+
+backend:
+  replicaCount: 1
+  image:
+    repository: loved-ones-scheduler
+    tag: ''
+    pullPolicy: IfNotPresent
+  service:
+    type: ClusterIP
+    port: 3000
+  bodySizeLimit: 2M
+  # Empty uses the ingress host. Set this when Stripe should return somewhere else.
+  publicAppUrl: ''
+  # Empty allows the preview web origin and the API origin.
+  corsOrigins: ''
+  # Operator-managed secret. Keys are the process environment names
+  # (OPENAI_API_KEY, STRIPE_SECRET_KEY, TWILIO_*, and DATABASE_URL in production).
+  existingSecret: loved-ones-env
+  existingSecretOptional: true
+  extraEnv: {}
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      cpu: '1'
+      memory: 512Mi
+  autoscaling:
+    enabled: false
+    minReplicas: 2
+    maxReplicas: 6
+    targetCPUUtilizationPercentage: 70
+  probes:
+    readiness:
+      initialDelaySeconds: 5
+      periodSeconds: 5
+      timeoutSeconds: 3
+      failureThreshold: 6
+    liveness:
+      initialDelaySeconds: 15
+      periodSeconds: 10
+      timeoutSeconds: 3
+      failureThreshold: 6
+
+previewWeb:
+  enabled: true
+  replicaCount: 1
+  image:
+    repository: loved-ones-scheduler-preview
+    tag: ''
+    pullPolicy: IfNotPresent
+  service:
+    type: ClusterIP
+    port: 8080
+  # api uses the deployed backend. preview keeps the in-memory sample account.
+  dataSource: api
+  # Empty selects the preview host in a shared PR route, otherwise the API origin.
+  apiBaseUrl: ''
+  resources:
+    requests:
+      cpu: 25m
+      memory: 64Mi
+    limits:
+      cpu: 250m
+      memory: 128Mi
+  autoscaling:
+    enabled: false
+    minReplicas: 2
+    maxReplicas: 4
+    targetCPUUtilizationPercentage: 70
+  probes:
+    readiness:
+      initialDelaySeconds: 3
+      periodSeconds: 5
+      timeoutSeconds: 3
+      failureThreshold: 6
+    liveness:
+      initialDelaySeconds: 10
+      periodSeconds: 10
+      timeoutSeconds: 3
+      failureThreshold: 6
+
+# External databases use pre-install,pre-upgrade.
+# A bundled Postgres must use post-install,pre-upgrade because the database
+# is created by the same release and does not exist during pre-install.
+migration:
+  enabled: true
+  hooks: pre-install,pre-upgrade
+  hookWeight: '5'
+  waitForDatabase: false
+  runAsInitContainer: false
+  backoffLimit: 3
+  activeDeadlineSeconds: 600
+  resources:
+    requests:
+      cpu: 50m
+      memory: 128Mi
+    limits:
+      cpu: 500m
+      memory: 384Mi
+
+postgresql:
+  enabled: false
+  image:
+    repository: postgres
+    tag: '16-alpine'
+    pullPolicy: IfNotPresent
+  service:
+    port: 5432
+  auth:
+    username: loved
+    password: lovedpreview
+    database: loved_ones
+  persistence:
+    enabled: false
+    size: 1Gi
+    storageClass: ''
+  resources:
+    requests:
+      cpu: 50m
+      memory: 128Mi
+    limits:
+      cpu: 500m
+      memory: 512Mi
+
+ingress:
+  enabled: true
+  className: nginx
+  annotations: {}
+  backendHost: lovedones.example.com
+  previewHost: preview.lovedones.example.com
+  tls:
+    enabled: false
+    secretName: ''
+  certManager:
+    enabled: false
+    clusterIssuer: letsencrypt-prod
+
+# Per-PR hostnames: pr-<number>.<domain> and pr-<number>-api.<domain>.
+previewEnv:
+  enabled: false
+  prNumber: ''
+  domain: preview.example.com
+  # shared calls the API on the web host under /api.
+  # split calls pr-<number>-api.<domain>.
+  routing: shared

@@ -1,28 +1,28 @@
 import { json } from '@sveltejs/kit';
 import Stripe from 'stripe';
 import { PrismaClient } from '@prisma/client';
-import { STRIPE_SECRET_KEY, PUBLIC_APP_URL } from '$env/static/private';
+import { env } from '$env/dynamic/private';
+import { configuredOrigins, localOrigin } from '$lib/origins';
 import type { RequestHandler } from './$types';
 
-const stripe = new Stripe(STRIPE_SECRET_KEY, {
+const stripe = new Stripe(env.STRIPE_SECRET_KEY ?? '', {
 	apiVersion: '2023-10-16'
 });
 
 const prisma = new PrismaClient();
 
-const LOCAL_ORIGIN = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/;
-
 function resolveAppOrigin(requested: unknown): string {
-	const fallback = PUBLIC_APP_URL.replace(/\/$/, '');
+	const fallback = (env.PUBLIC_APP_URL ?? 'http://localhost:5173').replace(/\/$/, '');
 	if (typeof requested !== 'string' || !requested.trim()) {
 		return fallback;
 	}
 	try {
 		const parsed = new URL(requested);
 		const allowedProtocol = parsed.protocol === 'http:' || parsed.protocol === 'https:';
-		const local = LOCAL_ORIGIN.test(parsed.origin);
+		const local = localOrigin(parsed.origin);
 		const sameApp = parsed.origin === new URL(fallback).origin;
-		if (allowedProtocol && (local || sameApp)) {
+		const extra = configuredOrigins(process.env.CORS_ORIGINS).includes(parsed.origin);
+		if (allowedProtocol && (local || sameApp || extra)) {
 			return parsed.origin;
 		}
 	} catch {

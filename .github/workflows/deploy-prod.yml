@@ -1,0 +1,142 @@
+name: Deploy production
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Build and deploy
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - id: meta
+        env:
+          PROD_DOMAIN: ${{ vars.PROD_DOMAIN }}
+        run: |
+          set -euo pipefail
+          owner="$(printf '%s' "$GITHUB_REPOSITORY_OWNER" | tr '[:upper:]' '[:lower:]')"
+          domain="${PROD_DOMAIN:-lovedones.example.com}"
+          preview="preview.${domain}"
+          if [ -n "${PROD_DOMAIN}" ]; then
+            tls=true
+          else
+            tls=false
+            echo "\`PROD_DOMAIN\` is not set. Using the hosts in values-prod.yaml and leaving TLS to that file." >>"$GITHUB_STEP_SUMMARY"
+          fi
+          {
+            echo "owner=${owner}"
+            echo "domain=${domain}"
+            echo "preview=${preview}"
+            echo "tls=${tls}"
+            echo "tag=${GITHUB_SHA}"
+            echo "backend_image=ghcr.io/${owner}/loved-ones-scheduler:${GITHUB_SHA}"
+            echo "preview_image=ghcr.io/${owner}/loved-ones-scheduler-preview:${GITHUB_SHA}"
+          } >>"$GITHUB_OUTPUT"
+      - name: Log in to GHCR
+        run: printf '%s' "$GITHUB_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Build and push production images
+        run: |
+          set -euo pipefail
+          docker build -t "${{ steps.meta.outputs.backend_image }}" .
+          docker push "${{ steps.meta.outputs.backend_image }}"
+          docker build -f mobile/preview/Dockerfile \
+            --build-arg "VITE_API_BASE_URL=https://${{ steps.meta.outputs.domain }}" \
+            --build-arg VITE_DATA_SOURCE=api \
+            -t "${{ steps.meta.outputs.preview_image }}" \
+            mobile
+          docker push "${{ steps.meta.outputs.preview_image }}"
+      - uses: azure/setup-helm@v4
+      - uses: azure/setup-kubectl@v4
+      - name: Check cluster credentials
+        id: cluster
+        env:
+          KUBECONFIG_DATA: ${{ secrets.KUBECONFIG }}
+        run: |
+          set -euo pipefail
+          if [ -z "$KUBECONFIG_DATA" ]; then
+            echo "configured=false" >>"$GITHUB_OUTPUT"
+            {
+              echo "## Production cluster"
+              echo
+              echo "Images were pushed. \`KUBECONFIG\` is not configured, so the production deploy was skipped and this check stays green."
+              echo
+              echo "- API image: \`${{ steps.meta.outputs.backend_image }}\`"
+              echo "- Web image: \`${{ steps.meta.outputs.preview_image }}\`"
+            } >>"$GITHUB_STEP_SUMMARY"
+          else
+            echo "configured=true" >>"$GITHUB_OUTPUT"
+          fi
+      - name: Deploy production
+        if: steps.cluster.outputs.configured == 'true'
+        env:
+          KUBECONFIG_DATA: ${{ secrets.KUBECONFIG }}
+          PROD_NAMESPACE: ${{ vars.PROD_NAMESPACE }}
+          GHCR_PULL_TOKEN: ${{ secrets.GHCR_PULL_TOKEN }}
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          TWILIO_ACCOUNT_SID: ${{ secrets.TWILIO_ACCOUNT_SID }}
+          TWILIO_AUTH_TOKEN: ${{ secrets.TWILIO_AUTH_TOKEN }}
+          TWILIO_PHONE_NUMBER: ${{ secrets.TWILIO_PHONE_NUMBER }}
+          STRIPE_SECRET_KEY: ${{ secrets.STRIPE_SECRET_KEY }}
+          STRIPE_WEBHOOK_SECRET: ${{ secrets.STRIPE_WEBHOOK_SECRET }}
+        run: |
+          set -euo pipefail
+          export KUBECONFIG="$RUNNER_TEMP/kubeconfig"
+          .github/scripts/write-kubeconfig.sh
+          ns="${PROD_NAMESPACE:-loved-ones}"
+          kubectl create namespace "$ns" --dry-run=client -o yaml | kubectl apply -f -
+          NAMESPACE="$ns" SECRET_NAME="loved-ones-env" .github/scripts/upsert-app-secret.sh \
+            DATABASE_URL \
+            OPENAI_API_KEY \
+            TWILIO_ACCOUNT_SID \
+            TWILIO_AUTH_TOKEN \
+            TWILIO_PHONE_NUMBER \
+            STRIPE_SECRET_KEY \
+            STRIPE_WEBHOOK_SECRET
+          pull_args=()
+          if [ -n "${GHCR_PULL_TOKEN}" ]; then
+            kubectl -n "$ns" create secret docker-registry ghcr-pull \
+              --docker-server=ghcr.io \
+              --docker-username="$GITHUB_ACTOR" \
+              --docker-password="$GHCR_PULL_TOKEN" \
+              --dry-run=client -o yaml | kubectl apply -f -
+            pull_args+=(--set "global.imagePullSecrets[0].name=ghcr-pull")
+          fi
+          host_args=()
+          if [ -n "${{ vars.PROD_DOMAIN }}" ]; then
+            host_args+=(
+              --set "ingress.backendHost=${{ steps.meta.outputs.domain }}"
+              --set "ingress.previewHost=${{ steps.meta.outputs.preview }}"
+              --set "ingress.tls.enabled=true"
+              --set "ingress.certManager.enabled=true"
+            )
+          fi
+          helm upgrade --install loved-ones deploy/helm/loved-ones \
+            --namespace "$ns" \
+            --create-namespace \
+            --atomic \
+            --wait \
+            --timeout 15m \
+            --values deploy/helm/loved-ones/values-prod.yaml \
+            --set "global.imageOwner=${{ steps.meta.outputs.owner }}" \
+            --set "backend.image.tag=${{ steps.meta.outputs.tag }}" \
+            --set "previewWeb.image.tag=${{ steps.meta.outputs.tag }}" \
+            "${host_args[@]}" \
+            "${pull_args[@]}"
+          {
+            echo "## Production"
+            echo
+            echo "Deployed \`${{ steps.meta.outputs.tag }}\` into namespace \`${ns}\`."
+          } >>"$GITHUB_STEP_SUMMARY"

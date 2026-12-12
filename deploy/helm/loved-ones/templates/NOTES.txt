@@ -1,0 +1,22 @@
+Loved Ones is installed in namespace {{ .Release.Namespace }}.
+
+API: {{ include "loved-ones.apiOrigin" . }}
+{{- if .Values.previewWeb.enabled }}
+Web preview: {{ include "loved-ones.webOrigin" . }}
+Preview API base: {{ include "loved-ones.previewApiBaseUrl" . }}
+{{- end }}
+{{- if .Values.previewEnv.enabled }}
+
+Pull request {{ .Values.previewEnv.prNumber }} uses:
+  https://pr-{{ .Values.previewEnv.prNumber }}.{{ .Values.previewEnv.domain }}
+  https://pr-{{ .Values.previewEnv.prNumber }}-api.{{ .Values.previewEnv.domain }}/api/health
+{{- end }}
+{{- if .Values.postgresql.enabled }}
+
+Postgres for this release is {{ include "loved-ones.postgresName" . }}:{{ .Values.postgresql.service.port }}.
+{{- else }}
+
+DATABASE_URL comes from secret {{ .Values.backend.existingSecret }}.
+{{- end }}
+
+App vendor secrets are read from {{ .Values.backend.existingSecret }} when that secret exists.

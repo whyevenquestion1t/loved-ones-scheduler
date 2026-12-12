@@ -92,7 +92,7 @@ Open `http://127.0.0.1:4173`. These paths are useful:
 | `/success?details=1` | Payment confirmation with the message |
 | `/success` | Confirmation without message details |
 
-While `npm run dev` is running, add `source=api` to call the SvelteKit server on this machine. `api=` is accepted only for `localhost` or `127.0.0.1`. A production build ignores both and stays on the sample letters. `latency=2000` slows preview responses so the loading state stays on screen.
+While `npm run dev` is running, add `source=api` to call the SvelteKit server on this machine. `api=` is accepted only for `localhost` or `127.0.0.1`. A production build ignores that query string. It stays on the sample letters unless the image was built with `VITE_API_BASE_URL` or the container sets `API_BASE_URL` (and optional `DATA_SOURCE=api` or `preview`). `?source=preview` still forces the sample account. `latency=2000` slows preview responses so the loading state stays on screen. The hosted image is described in [`deploy/README.md`](../deploy/README.md).
 
 Maya Ellison (`maya@example.com`) is the sample account. Ada Moreno has no messages. Noah Pell has only a cancelled message, so the Sent filter is empty.
 

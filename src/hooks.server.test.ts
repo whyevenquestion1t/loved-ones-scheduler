@@ -135,6 +135,39 @@ describe('API CORS', () => {
 		expect(page.headers.get('access-control-allow-origin')).toBeNull();
 	});
 
+	it('reflects an origin listed in CORS_ORIGINS and nothing lookalike', async () => {
+		const previous = process.env.CORS_ORIGINS;
+		process.env.CORS_ORIGINS = ' https://pr-12.preview.example.com, https://preview.example.com ';
+		try {
+			const allowed = await handle({
+				event: request('GET', '/api/health', 'https://pr-12.preview.example.com'),
+				resolve: async () => new Response('ok')
+			});
+			expect(allowed.headers.get('access-control-allow-origin')).toBe(
+				'https://pr-12.preview.example.com'
+			);
+			expect(await allowed.text()).toBe('ok');
+
+			const lookalike = await handle({
+				event: request('OPTIONS', '/api/messages', 'https://pr-12.preview.example.com.evil.test'),
+				resolve: vi.fn()
+			});
+			expect(lookalike.headers.get('access-control-allow-origin')).toBeNull();
+
+			const other = await handle({
+				event: request('GET', '/api/messages', 'https://preview.example.com'),
+				resolve: async () => new Response('ok')
+			});
+			expect(other.headers.get('access-control-allow-origin')).toBe('https://preview.example.com');
+		} finally {
+			if (previous === undefined) {
+				delete process.env.CORS_ORIGINS;
+			} else {
+				process.env.CORS_ORIGINS = previous;
+			}
+		}
+	});
+
 	it('ignores paths that only look like the API prefix', async () => {
 		const response = await handle({
 			event: request('GET', '/apiv2/messages', 'http://localhost:5173'),
