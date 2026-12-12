@@ -13,7 +13,8 @@
     "bundle:ios": "react-native bundle --platform ios --dev false --entry-file index.js --bundle-output dist/ios/main.jsbundle --assets-dest dist/ios",
     "bundle:android": "react-native bundle --platform android --dev false --entry-file index.js --bundle-output dist/android/index.android.bundle --assets-dest dist/android",
     "web:typecheck": "npm --prefix preview run typecheck",
-    "web:build": "npm --prefix preview run build"
+    "web:build": "npm --prefix preview run build",
+    "build": "npm --prefix preview install && npm --prefix preview run build && mkdir -p dist && cp -a preview/dist/. dist/"
   },
   "dependencies": {
     "@react-native-async-storage/async-storage": "^3.1.1",
