@@ -48,7 +48,7 @@ cd mobile
 npm run android
 ```
 
-Debug builds allow cleartext HTTP. The Android emulator reaches the API on your computer at `http://10.0.2.2:5173`, which `index.js` selects automatically. On a physical device, set `apiBaseUrl` in `src/config.ts` to your computer's LAN address.
+Debug builds allow cleartext HTTP and are signed with the debug keystore. Release builds are not. To sign a release, pass `LOVEDONES_UPLOAD_STORE_FILE`, `LOVEDONES_UPLOAD_STORE_PASSWORD`, `LOVEDONES_UPLOAD_KEY_ALIAS`, and `LOVEDONES_UPLOAD_KEY_PASSWORD` as Gradle properties pointing at a keystore that stays off this repository. The Android emulator reaches the API on your computer at `http://10.0.2.2:5173`, which `index.js` selects automatically. On a physical device, set `apiBaseUrl` in `src/config.ts` to your computer's LAN address.
 
 ## Point the app at the API
 
@@ -92,7 +92,7 @@ Open `http://127.0.0.1:4173`. These paths are useful:
 | `/success?details=1` | Payment confirmation with the message |
 | `/success` | Confirmation without message details |
 
-Add `source=api` to call the SvelteKit server instead, and `api=http://localhost:5173` if it is not on that origin. `latency=2000` slows preview responses so the loading state stays on screen.
+While `npm run dev` is running, add `source=api` to call the SvelteKit server on this machine. `api=` is accepted only for `localhost` or `127.0.0.1`. A production build ignores both and stays on the sample letters. `latency=2000` slows preview responses so the loading state stays on screen.
 
 Maya Ellison (`maya@example.com`) is the sample account. Ada Moreno has no messages. Noah Pell has only a cancelled message, so the Sent filter is empty.
 

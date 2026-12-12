@@ -1,4 +1,5 @@
 import { AppRegistry, type RootTag } from 'react-native';
+import { localApiOrigin } from '../src/api/allowlist';
 import { configureApp } from '../src/config';
 import { seedPreviewSession } from '../src/api/preview';
 import App from '../src/App';
@@ -9,10 +10,12 @@ const params = new URLSearchParams(window.location.search);
 const path = window.location.pathname;
 const wantsDraft =
   params.get('filled') === '1' || path.startsWith('/schedule/preview');
+const dev = import.meta.env.DEV;
+const localApi = dev ? localApiOrigin(params.get('api')) : null;
 
 configureApp({
-  dataSource: params.get('source') === 'api' ? 'api' : 'preview',
-  apiBaseUrl: params.get('api') ?? 'http://localhost:5173',
+  dataSource: dev && params.get('source') === 'api' ? 'api' : 'preview',
+  apiBaseUrl: localApi ?? 'http://localhost:5173',
   latencyMs: Number(params.get('latency') || 0) || 0,
   messagesError: params.get('fail') === '1' ? 'Failed to load messages' : null,
   initialEmail: params.has('email') ? params.get('email') || null : undefined,

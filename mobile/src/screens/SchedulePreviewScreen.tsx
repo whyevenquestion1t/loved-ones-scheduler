@@ -3,6 +3,7 @@ import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useState } from 'react';
 import { Linking, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { errorMessage, getApi } from '../api';
+import { isCheckoutUrl } from '../api/allowlist';
 import { Button } from '../components/Button';
 import { Letter } from '../components/Letter';
 import { Screen } from '../components/Screen';
@@ -44,6 +45,10 @@ export function SchedulePreviewScreen({navigation}: Props) {
           .getParent()
           ?.getParent<NativeStackNavigationProp<RootParamList>>()
           ?.navigate('Success', {sessionId});
+        return;
+      }
+      if (!isCheckoutUrl(sessionUrl)) {
+        showToast('Could not open the payment page.', 'error');
         return;
       }
       await Linking.openURL(sessionUrl);
