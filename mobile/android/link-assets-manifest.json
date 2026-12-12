@@ -1,0 +1,33 @@
+{
+  "migIndex": 1,
+  "data": [
+    {
+      "path": "assets/fonts/Fraunces-Italic.ttf",
+      "sha1": "339ac75825640e54f2f53162dd5ce6ffe02a8514"
+    },
+    {
+      "path": "assets/fonts/Fraunces-SemiBold.ttf",
+      "sha1": "d5a5714452f03d51d99256a734870cbe1a75f436"
+    },
+    {
+      "path": "assets/fonts/OFL-Fraunces.txt",
+      "sha1": "6b423eeae14983d491c0307f355a521f1b317e5d"
+    },
+    {
+      "path": "assets/fonts/OFL-SourceSans3.txt",
+      "sha1": "986c1e1d1f3b5101e7293bf6432986a50151873b"
+    },
+    {
+      "path": "assets/fonts/SourceSans3-Medium.ttf",
+      "sha1": "4f38383e14f1ca540eee3a85aa5f54610379aec0"
+    },
+    {
+      "path": "assets/fonts/SourceSans3-Regular.ttf",
+      "sha1": "bd2fe8a1fbf378d59872130f78d6f5b86de1ba46"
+    },
+    {
+      "path": "assets/fonts/SourceSans3-SemiBold.ttf",
+      "sha1": "8a9b146df088397823a4e0391bcc4b0fe1d37108"
+    }
+  ]
+}

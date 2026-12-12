@@ -1,0 +1,12 @@
+{
+  "extends": "../node_modules/@react-native/typescript-config/tsconfig.json",
+  "compilerOptions": {
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "types": ["vite/client"],
+    "jsx": "react-jsx",
+    "customConditions": ["react-native"],
+    "moduleResolution": "bundler"
+  },
+  "include": ["main.tsx", "vite-env.d.ts", "../src/**/*.ts", "../src/**/*.tsx"],
+  "exclude": ["../**/node_modules", "../**/Pods"]
+}

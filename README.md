@@ -7,6 +7,10 @@ A SvelteKit application that allows users to schedule heartfelt, AI-generated me
 
 🔗 **Repository**: https://github.com/whyevenquestion1t/loved-ones-scheduler
 
+## Mobile app
+
+The React Native client is in [`mobile/`](mobile/README.md). It is a bare React Native CLI app (TypeScript and React Navigation, with `ios/` and `android/` projects) and uses the JSON API in this repository. A separate Vite preview under `mobile/preview` runs the same screens in a browser with React Native Web. See that README for iOS, Android, the web preview, and preview data that does not need Postgres or Stripe.
+
 ## Features
 
 - 🤖 **AI-Powered Messages**: Uses OpenAI GPT to generate personalized, heartfelt messages
