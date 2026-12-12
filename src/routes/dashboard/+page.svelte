@@ -170,16 +170,19 @@
 		return status === 'PAID' && isUpcoming(scheduledFor);
 	}
 
-	$: filteredMessages = messages.filter(message => {
+	$: filteredMessages = messages.filter((message) => {
 		if (filterStatus === 'all') return true;
-		if (filterStatus === 'upcoming') return isUpcoming(message.scheduledFor) && ['PAID', 'SCHEDULED'].includes(message.status);
+		if (filterStatus === 'upcoming')
+			return isUpcoming(message.scheduledFor) && ['PAID', 'SCHEDULED'].includes(message.status);
 		if (filterStatus === 'sent') return message.status === 'SENT';
 		return message.status === filterStatus;
 	});
 
 	$: totalSpent = messages.reduce((sum, msg) => sum + (msg.payment?.amount || 0), 0) / 100;
-	$: upcomingCount = messages.filter(msg => isUpcoming(msg.scheduledFor) && ['PAID', 'SCHEDULED'].includes(msg.status)).length;
-	$: sentCount = messages.filter(msg => msg.status === 'SENT').length;
+	$: upcomingCount = messages.filter(
+		(msg) => isUpcoming(msg.scheduledFor) && ['PAID', 'SCHEDULED'].includes(msg.status)
+	).length;
+	$: sentCount = messages.filter((msg) => msg.status === 'SENT').length;
 </script>
 
 <svelte:head>

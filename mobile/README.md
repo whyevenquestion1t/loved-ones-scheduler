@@ -116,6 +116,7 @@ From `mobile/`:
 ```bash
 npm run typecheck
 npm test
+npm run test:coverage
 npm run lint
 npm run bundle:ios
 npm run bundle:android
@@ -123,7 +124,22 @@ npm run web:typecheck
 npm run web:build
 ```
 
+`npm test` runs Jest and Testing Library. The screen tests use the in-memory preview account, so they do not call the SvelteKit server. `npm run test:coverage` prints a coverage summary.
+
 `bundle:ios` and `bundle:android` run Metro (`react-native bundle`) and must finish with no errors. They do not compile the native Xcode or Gradle projects.
+
+## End-to-end tests
+
+Playwright runs the preview at a 390×844 phone viewport. The dev server starts and stops with the suite. Install the Chromium browser once:
+
+```bash
+cd mobile/preview
+npm install
+npx playwright install chromium
+npm run test:e2e
+```
+
+From `mobile/`, `npm run test:e2e` runs that same script. The tests cover home, the write form and its validation, preview and preview checkout, the letters filters and dialogs, and the success screen. They fail if the page throws or logs a console error.
 
 ## Fonts
 

@@ -13,10 +13,7 @@ export const POST: RequestHandler = async ({ request }) => {
 
 		// Validate required fields
 		if (!senderName || !recipientName || !occasion) {
-			return json(
-				{ error: 'Missing required fields' },
-				{ status: 400 }
-			);
+			return json({ error: 'Missing required fields' }, { status: 400 });
 		}
 
 		// Create the prompt for GPT
@@ -38,14 +35,15 @@ Requirements:
 Generate a single message, no quotes or additional text:`;
 
 		const completion = await openai.chat.completions.create({
-			model: "gpt-3.5-turbo",
+			model: 'gpt-3.5-turbo',
 			messages: [
 				{
-					role: "system",
-					content: "You are a skilled writer who creates heartfelt, personal messages for special occasions. Your messages are warm, genuine, and appropriate for SMS delivery."
+					role: 'system',
+					content:
+						'You are a skilled writer who creates heartfelt, personal messages for special occasions. Your messages are warm, genuine, and appropriate for SMS delivery.'
 				},
 				{
-					role: "user",
+					role: 'user',
 					content: prompt
 				}
 			],
@@ -60,12 +58,8 @@ Generate a single message, no quotes or additional text:`;
 		}
 
 		return json({ message });
-
 	} catch (error) {
 		console.error('Error generating message:', error);
-		return json(
-			{ error: 'Failed to generate message' },
-			{ status: 500 }
-		);
+		return json({ error: 'Failed to generate message' }, { status: 500 });
 	}
 };

@@ -51,7 +51,6 @@ export async function sendSMS({ to, message }: SendMessageOptions): Promise<Send
 			success: true,
 			messageId: result.sid
 		};
-
 	} catch (error) {
 		console.error('Failed to send SMS:', error);
 

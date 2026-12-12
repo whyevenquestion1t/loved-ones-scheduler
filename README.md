@@ -33,7 +33,7 @@ The React Native client is in [`mobile/`](mobile/README.md). It is a bare React 
 
 ## Prerequisites
 
-- Node.js 18+ 
+- Node.js 18+
 - PostgreSQL database
 - OpenAI API key
 - Twilio account
@@ -67,29 +67,33 @@ PUBLIC_APP_URL="http://localhost:5173"
 ## Installation
 
 1. **Clone the repository**
+
    ```bash
    git clone https://github.com/whyevenquestion1t/loved-ones-scheduler.git
    cd loved-ones-scheduler
    ```
 
 2. **Install dependencies**
+
    ```bash
    npm install
    ```
 
 3. **Set up the database**
+
    ```bash
    # Generate Prisma client
    npm run db:generate
-   
+
    # Push database schema
    npm run db:push
-   
+
    # Or run migrations (for production)
    npm run db:migrate
    ```
 
 4. **Set up Stripe webhook**
+
    - In your Stripe dashboard, create a webhook endpoint pointing to `https://yourdomain.com/api/webhook/stripe`
    - Select these events: `checkout.session.completed`, `payment_intent.payment_failed`
    - Copy the webhook secret to your `.env` file
@@ -104,6 +108,7 @@ PUBLIC_APP_URL="http://localhost:5173"
 ### For Users
 
 1. **Schedule a Message**
+
    - Visit `/schedule`
    - Fill out the form with recipient details and occasion
    - Preview the AI-generated message
@@ -128,11 +133,13 @@ PUBLIC_APP_URL="http://localhost:5173"
 ## How It Works
 
 1. **Message Creation**
+
    - User fills out form with occasion details
    - OpenAI generates personalized message
    - User reviews and approves message
 
 2. **Payment Processing**
+
    - Stripe handles $1 payment
    - Webhook creates database records
    - Message status updated to 'PAID'
@@ -146,12 +153,14 @@ PUBLIC_APP_URL="http://localhost:5173"
 ## Database Schema
 
 ### Users
+
 - `id` - Unique identifier
 - `email` - User email address
 - `name` - User's name
 - `createdAt` - Account creation date
 
 ### Messages
+
 - `id` - Unique identifier
 - `userId` - Reference to user
 - `recipientName` - Message recipient
@@ -164,6 +173,7 @@ PUBLIC_APP_URL="http://localhost:5173"
 - `paymentId` - Reference to payment
 
 ### Payments
+
 - `id` - Unique identifier
 - `userId` - Reference to user
 - `stripePaymentId` - Stripe session/payment ID
@@ -173,12 +183,14 @@ PUBLIC_APP_URL="http://localhost:5173"
 ## Deployment
 
 ### Environment Setup
+
 1. Set up production environment variables
 2. Configure production database
 3. Set up Stripe webhook with production URL
 4. Configure Twilio phone number
 
 ### Build and Deploy
+
 ```bash
 # Build the application
 npm run build
@@ -188,6 +200,7 @@ npm run preview
 ```
 
 ### Recommended Platforms
+
 - **Vercel** - Easy SvelteKit deployment
 - **Railway** - Includes database hosting
 - **DigitalOcean** - Full control with App Platform
@@ -196,6 +209,7 @@ npm run preview
 ## Monitoring
 
 The application logs important events:
+
 - Message scheduling
 - SMS sending attempts
 - Payment processing
@@ -203,6 +217,7 @@ The application logs important events:
 - Errors and failures
 
 Consider adding:
+
 - Error tracking (Sentry)
 - Application monitoring (DataDog, New Relic)
 - Database monitoring
@@ -222,16 +237,19 @@ Consider adding:
 For high volume usage, consider:
 
 1. **Database Optimization**
+
    - Add indexes for frequent queries
    - Consider read replicas
    - Implement connection pooling
 
 2. **Message Queue**
+
    - Replace cron with Redis/Bull queue
    - Implement retry logic for failed messages
    - Add message priority handling
 
 3. **Caching**
+
    - Cache AI responses for similar requests
    - Implement Redis for session storage
 
@@ -239,6 +257,26 @@ For high volume usage, consider:
    - Multiple server instances
    - Database connection pooling
    - CDN for static assets
+
+## Testing
+
+The suites mock Prisma, Stripe, OpenAI, and Twilio. They do not need API keys, Postgres, or a running server.
+
+From the repository root:
+
+```bash
+npm test                 # Vitest, once
+npm run test:watch       # Vitest, watch mode
+npm run test:coverage    # Vitest with a coverage summary
+npm run check            # svelte-check
+npm run lint
+```
+
+`npm run check` typechecks the SvelteKit app. Generate the Prisma client first if `node_modules` is fresh: `DATABASE_URL=postgresql://loved:loved@127.0.0.1:5432/loved_ones npx prisma generate`.
+
+The React Native client and the browser preview have their own commands. See [`mobile/README.md`](mobile/README.md).
+
+GitHub Actions (`.github/workflows/ci.yml`) runs the backend check, lint, and coverage; the mobile typecheck, lint, Jest coverage, and web build; and the Playwright preview journey on pull requests and on pushes to `main`.
 
 ## Contributing
 
@@ -255,6 +293,7 @@ MIT License - see LICENSE file for details
 ## Support
 
 For support or questions:
+
 - Email: support@loved-ones.app
 - Issues: GitHub Issues page
 

@@ -58,7 +58,6 @@ class MessageScheduler {
 			for (const message of messagesToSend) {
 				await this.sendScheduledMessage(message);
 			}
-
 		} catch (error) {
 			console.error('Error processing scheduled messages:', error);
 		} finally {
@@ -98,7 +97,6 @@ class MessageScheduler {
 
 					// Send confirmation email to user (optional)
 					await this.sendConfirmationEmail(message);
-
 				} else {
 					// Mark as failed
 					await prisma.message.update({
@@ -116,7 +114,6 @@ class MessageScheduler {
 					data: { status: 'FAILED' }
 				});
 			}
-
 		} catch (error) {
 			console.error(`Error sending message ${message.id}:`, error);
 
@@ -158,7 +155,6 @@ class MessageScheduler {
 
 			await this.sendScheduledMessage(message);
 			return true;
-
 		} catch (error) {
 			console.error('Error in sendMessageNow:', error);
 			return false;
@@ -206,7 +202,6 @@ class MessageScheduler {
 			});
 
 			return true;
-
 		} catch (error) {
 			console.error('Error cancelling message:', error);
 			return false;

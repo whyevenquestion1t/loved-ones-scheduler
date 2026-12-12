@@ -15,10 +15,7 @@ export const POST: RequestHandler = async ({ request }) => {
 	const signature = request.headers.get('stripe-signature');
 
 	if (!signature) {
-		return json(
-			{ error: 'Missing stripe signature' },
-			{ status: 400 }
-		);
+		return json({ error: 'Missing stripe signature' }, { status: 400 });
 	}
 
 	let event: Stripe.Event;
@@ -27,10 +24,7 @@ export const POST: RequestHandler = async ({ request }) => {
 		event = stripe.webhooks.constructEvent(body, signature, STRIPE_WEBHOOK_SECRET);
 	} catch (error) {
 		console.error('Webhook signature verification failed:', error);
-		return json(
-			{ error: 'Invalid signature' },
-			{ status: 400 }
-		);
+		return json({ error: 'Invalid signature' }, { status: 400 });
 	}
 
 	try {
@@ -99,12 +93,8 @@ export const POST: RequestHandler = async ({ request }) => {
 		}
 
 		return json({ received: true });
-
 	} catch (error) {
 		console.error('Error processing webhook:', error);
-		return json(
-			{ error: 'Webhook processing failed' },
-			{ status: 500 }
-		);
+		return json({ error: 'Webhook processing failed' }, { status: 500 });
 	}
 };

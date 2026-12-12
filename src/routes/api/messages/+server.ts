@@ -12,10 +12,7 @@ export const GET: RequestHandler = async ({ url }) => {
 		const status = url.searchParams.get('status');
 
 		if (!email) {
-			return json(
-				{ error: 'Email parameter is required' },
-				{ status: 400 }
-			);
+			return json({ error: 'Email parameter is required' }, { status: 400 });
 		}
 
 		// Find user by email
@@ -24,10 +21,7 @@ export const GET: RequestHandler = async ({ url }) => {
 		});
 
 		if (!user) {
-			return json(
-				{ error: 'User not found' },
-				{ status: 404 }
-			);
+			return json({ error: 'User not found' }, { status: 404 });
 		}
 
 		// Build query conditions
@@ -56,13 +50,9 @@ export const GET: RequestHandler = async ({ url }) => {
 		});
 
 		return json({ messages });
-
 	} catch (error) {
 		console.error('Error fetching messages:', error);
-		return json(
-			{ error: 'Failed to fetch messages' },
-			{ status: 500 }
-		);
+		return json({ error: 'Failed to fetch messages' }, { status: 500 });
 	}
 };
 
@@ -73,10 +63,7 @@ export const DELETE: RequestHandler = async ({ url }) => {
 		const email = url.searchParams.get('email');
 
 		if (!messageId || !email) {
-			return json(
-				{ error: 'messageId and email parameters are required' },
-				{ status: 400 }
-			);
+			return json({ error: 'messageId and email parameters are required' }, { status: 400 });
 		}
 
 		// Find user by email
@@ -85,30 +72,20 @@ export const DELETE: RequestHandler = async ({ url }) => {
 		});
 
 		if (!user) {
-			return json(
-				{ error: 'User not found' },
-				{ status: 404 }
-			);
+			return json({ error: 'User not found' }, { status: 404 });
 		}
 
 		// Cancel the message
 		const cancelled = await messageScheduler.cancelMessage(messageId, user.id);
 
 		if (!cancelled) {
-			return json(
-				{ error: 'Message not found or cannot be cancelled' },
-				{ status: 404 }
-			);
+			return json({ error: 'Message not found or cannot be cancelled' }, { status: 404 });
 		}
 
 		return json({ success: true, message: 'Message cancelled successfully' });
-
 	} catch (error) {
 		console.error('Error cancelling message:', error);
-		return json(
-			{ error: 'Failed to cancel message' },
-			{ status: 500 }
-		);
+		return json({ error: 'Failed to cancel message' }, { status: 500 });
 	}
 };
 
@@ -118,10 +95,7 @@ export const POST: RequestHandler = async ({ request }) => {
 		const { messageId, email } = await request.json();
 
 		if (!messageId || !email) {
-			return json(
-				{ error: 'messageId and email are required' },
-				{ status: 400 }
-			);
+			return json({ error: 'messageId and email are required' }, { status: 400 });
 		}
 
 		// Find user by email
@@ -130,10 +104,7 @@ export const POST: RequestHandler = async ({ request }) => {
 		});
 
 		if (!user) {
-			return json(
-				{ error: 'User not found' },
-				{ status: 404 }
-			);
+			return json({ error: 'User not found' }, { status: 404 });
 		}
 
 		// Verify the message belongs to the user
@@ -156,19 +127,12 @@ export const POST: RequestHandler = async ({ request }) => {
 		const success = await messageScheduler.sendMessageNow(messageId);
 
 		if (!success) {
-			return json(
-				{ error: 'Failed to send message' },
-				{ status: 500 }
-			);
+			return json({ error: 'Failed to send message' }, { status: 500 });
 		}
 
 		return json({ success: true, message: 'Message sent successfully' });
-
 	} catch (error) {
 		console.error('Error sending message immediately:', error);
-		return json(
-			{ error: 'Failed to send message' },
-			{ status: 500 }
-		);
+		return json({ error: 'Failed to send message' }, { status: 500 });
 	}
 };

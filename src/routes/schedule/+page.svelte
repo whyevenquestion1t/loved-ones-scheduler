@@ -1,6 +1,5 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { goto } from '$app/navigation';
 
 	let step: 'form' | 'preview' = 'form';
 	let isSubmitting = false;
@@ -157,7 +156,9 @@
 		const now = new Date();
 		now.setMinutes(now.getMinutes() + 30); // Add 30 minutes buffer
 		const minDateTime = now.toISOString().slice(0, 16);
-		const dateTimeInput = document.querySelector('input[type="datetime-local"]') as HTMLInputElement;
+		const dateTimeInput = document.querySelector(
+			'input[type="datetime-local"]'
+		) as HTMLInputElement;
 		if (dateTimeInput) {
 			dateTimeInput.min = minDateTime;
 		}
@@ -180,7 +181,10 @@
 						<div><span class="text-gray-600">To:</span> {formData.recipientName}</div>
 						<div><span class="text-gray-600">Phone:</span> {formData.recipientPhone}</div>
 						<div><span class="text-gray-600">Occasion:</span> {formData.occasion}</div>
-						<div class="col-span-2"><span class="text-gray-600">Send on:</span> {formatDateTime(formData.scheduledFor)}</div>
+						<div class="col-span-2">
+							<span class="text-gray-600">Send on:</span>
+							{formatDateTime(formData.scheduledFor)}
+						</div>
 					</div>
 				</div>
 
@@ -196,11 +200,7 @@
 				</div>
 
 				<div class="flex space-x-4">
-					<button
-						on:click={backToForm}
-						class="btn btn-secondary flex-1"
-						disabled={isSubmitting}
-					>
+					<button on:click={backToForm} class="btn btn-secondary flex-1" disabled={isSubmitting}>
 						← Edit Message
 					</button>
 					<button
@@ -216,7 +216,9 @@
 	{:else}
 		<div class="card">
 			<h1 class="text-2xl font-bold text-gray-900 mb-2">Schedule a Message</h1>
-			<p class="text-gray-600 mb-8">Fill out the details below and we'll create a perfect message for your loved one.</p>
+			<p class="text-gray-600 mb-8">
+				Fill out the details below and we'll create a perfect message for your loved one.
+			</p>
 
 			<form on:submit|preventDefault={generateMessage} class="space-y-6">
 				<div class="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -339,17 +341,13 @@
 						rows="3"
 						class="input"
 						placeholder="Add any personal details or special memories you'd like included in the message..."
-					></textarea>
+					/>
 					<p class="mt-1 text-sm text-gray-500">
 						This helps our AI create a more personalized and meaningful message.
 					</p>
 				</div>
 
-				<button
-					type="submit"
-					disabled={isSubmitting}
-					class="btn btn-primary w-full py-3"
-				>
+				<button type="submit" disabled={isSubmitting} class="btn btn-primary w-full py-3">
 					{isSubmitting ? 'Generating Message...' : 'Generate Message Preview'}
 				</button>
 			</form>

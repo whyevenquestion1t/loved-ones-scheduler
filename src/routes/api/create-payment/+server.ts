@@ -46,11 +46,15 @@ export const POST: RequestHandler = async ({ request }) => {
 		} = await request.json();
 
 		// Validate required fields
-		if (!senderEmail || !recipientName || !recipientPhone || !occasion || !scheduledFor || !generatedMessage) {
-			return json(
-				{ error: 'Missing required fields' },
-				{ status: 400 }
-			);
+		if (
+			!senderEmail ||
+			!recipientName ||
+			!recipientPhone ||
+			!occasion ||
+			!scheduledFor ||
+			!generatedMessage
+		) {
+			return json({ error: 'Missing required fields' }, { status: 400 });
 		}
 
 		// Create or find user
@@ -71,7 +75,9 @@ export const POST: RequestHandler = async ({ request }) => {
 						currency: 'usd',
 						product_data: {
 							name: `Scheduled Message - ${occasion}`,
-							description: `Message to ${recipientName} scheduled for ${new Date(scheduledFor).toLocaleDateString()}`
+							description: `Message to ${recipientName} scheduled for ${new Date(
+								scheduledFor
+							).toLocaleDateString()}`
 						},
 						unit_amount: 100 // $1.00 in cents
 					},
@@ -94,12 +100,8 @@ export const POST: RequestHandler = async ({ request }) => {
 		});
 
 		return json({ sessionUrl: session.url });
-
 	} catch (error) {
 		console.error('Error creating payment:', error);
-		return json(
-			{ error: 'Failed to create payment session' },
-			{ status: 500 }
-		);
+		return json({ error: 'Failed to create payment session' }, { status: 500 });
 	}
 };
