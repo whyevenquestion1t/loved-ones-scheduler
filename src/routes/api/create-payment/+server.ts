@@ -10,6 +10,27 @@ const stripe = new Stripe(STRIPE_SECRET_KEY, {
 
 const prisma = new PrismaClient();
 
+const LOCAL_ORIGIN = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/;
+
+function resolveAppOrigin(requested: unknown): string {
+	const fallback = PUBLIC_APP_URL.replace(/\/$/, '');
+	if (typeof requested !== 'string' || !requested.trim()) {
+		return fallback;
+	}
+	try {
+		const parsed = new URL(requested);
+		const allowedProtocol = parsed.protocol === 'http:' || parsed.protocol === 'https:';
+		const local = LOCAL_ORIGIN.test(parsed.origin);
+		const sameApp = parsed.origin === new URL(fallback).origin;
+		if (allowedProtocol && (local || sameApp)) {
+			return parsed.origin;
+		}
+	} catch {
+		return fallback;
+	}
+	return fallback;
+}
+
 export const POST: RequestHandler = async ({ request }) => {
 	try {
 		const {
@@ -20,7 +41,8 @@ export const POST: RequestHandler = async ({ request }) => {
 			occasion,
 			scheduledFor,
 			personalNote,
-			generatedMessage
+			generatedMessage,
+			returnOrigin
 		} = await request.json();
 
 		// Validate required fields
@@ -37,6 +59,8 @@ export const POST: RequestHandler = async ({ request }) => {
 			update: { name: senderName },
 			create: { email: senderEmail, name: senderName }
 		});
+
+		const appOrigin = resolveAppOrigin(returnOrigin);
 
 		// Create Stripe checkout session
 		const session = await stripe.checkout.sessions.create({
@@ -55,8 +79,8 @@ export const POST: RequestHandler = async ({ request }) => {
 				}
 			],
 			mode: 'payment',
-			success_url: `${PUBLIC_APP_URL}/success?session_id={CHECKOUT_SESSION_ID}`,
-			cancel_url: `${PUBLIC_APP_URL}/schedule`,
+			success_url: `${appOrigin}/success?session_id={CHECKOUT_SESSION_ID}`,
+			cancel_url: `${appOrigin}/schedule`,
 			customer_email: senderEmail,
 			metadata: {
 				userId: user.id,
