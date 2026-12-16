@@ -1,0 +1,59 @@
+# Starting RBAC for the kubeconfig used by GitHub Actions.
+# Apply it on a cluster that is dedicated to this app, then put that user's
+# kubeconfig in the KUBECONFIG secret. A shared production cluster should use
+# a narrower binding than this sample.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: loved-ones-system
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: loved-ones-deployer
+  namespace: loved-ones-system
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: loved-ones-deployer
+rules:
+  - apiGroups: ['']
+    resources: ['namespaces']
+    verbs: ['get', 'list', 'create', 'delete']
+  - apiGroups: ['']
+    resources:
+      - secrets
+      - services
+      - serviceaccounts
+      - configmaps
+      - persistentvolumeclaims
+      - pods
+      - pods/log
+      - events
+    verbs: ['*']
+  - apiGroups: ['apps']
+    resources: ['deployments', 'statefulsets']
+    verbs: ['*']
+  - apiGroups: ['batch']
+    resources: ['jobs']
+    verbs: ['*']
+  - apiGroups: ['autoscaling']
+    resources: ['horizontalpodautoscalers']
+    verbs: ['*']
+  - apiGroups: ['networking.k8s.io']
+    resources: ['ingresses']
+    verbs: ['*']
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: loved-ones-deployer
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: loved-ones-deployer
+subjects:
+  - kind: ServiceAccount
+    name: loved-ones-deployer
+    namespace: loved-ones-system

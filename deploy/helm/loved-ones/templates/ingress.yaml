@@ -1,0 +1,67 @@
+{{- if .Values.ingress.enabled }}
+{{- $apiHost := include "loved-ones.apiHost" . }}
+{{- $webHost := include "loved-ones.webHost" . }}
+{{- $apiName := include "loved-ones.apiName" . }}
+{{- $webName := include "loved-ones.webName" . }}
+{{- $tlsName := .Values.ingress.tls.secretName | default (printf "%s-tls" (include "loved-ones.fullname" .)) }}
+{{- $annotations := include "loved-ones.ingressAnnotations" . }}
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: {{ include "loved-ones.fullname" . }}
+  labels:
+    {{- include "loved-ones.labels" . | nindent 4 }}
+  {{- if $annotations }}
+  annotations:
+    {{- $annotations | nindent 4 }}
+  {{- end }}
+spec:
+  {{- with .Values.ingress.className }}
+  ingressClassName: {{ . }}
+  {{- end }}
+  {{- if .Values.ingress.tls.enabled }}
+  tls:
+    - secretName: {{ $tlsName }}
+      hosts:
+        {{- if $apiHost }}
+        - {{ $apiHost | quote }}
+        {{- end }}
+        {{- if and .Values.previewWeb.enabled $webHost (ne $webHost $apiHost) }}
+        - {{ $webHost | quote }}
+        {{- end }}
+  {{- end }}
+  rules:
+    {{- if $apiHost }}
+    - host: {{ $apiHost | quote }}
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: {{ $apiName }}
+                port:
+                  name: http
+    {{- end }}
+    {{- if and .Values.previewWeb.enabled $webHost }}
+    - host: {{ $webHost | quote }}
+      http:
+        paths:
+          {{- if .Values.previewEnv.enabled }}
+          - path: /api
+            pathType: Prefix
+            backend:
+              service:
+                name: {{ $apiName }}
+                port:
+                  name: http
+          {{- end }}
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: {{ $webName }}
+                port:
+                  name: http
+    {{- end }}
+{{- end }}

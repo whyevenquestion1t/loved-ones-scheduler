@@ -1,0 +1,270 @@
+name: Preview environment
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, closed]
+
+permissions:
+  contents: read
+  packages: write
+  pull-requests: write
+
+concurrency:
+  group: preview-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  prepare:
+    name: Image names
+    if: github.event.action != 'closed'
+    runs-on: ubuntu-latest
+    outputs:
+      owner: ${{ steps.meta.outputs.owner }}
+      same_repo: ${{ steps.meta.outputs.same_repo }}
+      domain: ${{ steps.meta.outputs.domain }}
+      scheme: ${{ steps.meta.outputs.scheme }}
+      tls: ${{ steps.meta.outputs.tls }}
+      backend_image: ${{ steps.meta.outputs.backend_image }}
+      preview_image: ${{ steps.meta.outputs.preview_image }}
+      web_url: ${{ steps.meta.outputs.web_url }}
+      api_url: ${{ steps.meta.outputs.api_url }}
+    steps:
+      - id: meta
+        env:
+          PREVIEW_DOMAIN: ${{ vars.PREVIEW_DOMAIN }}
+        run: |
+          set -euo pipefail
+          owner="$(printf '%s' "$GITHUB_REPOSITORY_OWNER" | tr '[:upper:]' '[:lower:]')"
+          domain="${PREVIEW_DOMAIN:-preview.example.com}"
+          pr="${{ github.event.pull_request.number }}"
+          same_repo=true
+          if [ "${{ github.event.pull_request.head.repo.full_name }}" != "${{ github.repository }}" ]; then
+            same_repo=false
+          fi
+          if [ -n "${PREVIEW_DOMAIN}" ]; then
+            scheme=https
+            tls=true
+          else
+            scheme=http
+            tls=false
+          fi
+          {
+            echo "owner=${owner}"
+            echo "same_repo=${same_repo}"
+            echo "domain=${domain}"
+            echo "scheme=${scheme}"
+            echo "tls=${tls}"
+            echo "backend_image=ghcr.io/${owner}/loved-ones-scheduler:pr-${pr}"
+            echo "preview_image=ghcr.io/${owner}/loved-ones-scheduler-preview:pr-${pr}"
+            echo "web_url=${scheme}://pr-${pr}.${domain}"
+            echo "api_url=${scheme}://pr-${pr}-api.${domain}"
+          } >>"$GITHUB_OUTPUT"
+          if [ "$same_repo" != true ]; then
+            echo "Fork pull requests do not receive GHCR credentials, so image push and deploy are skipped." >>"$GITHUB_STEP_SUMMARY"
+          fi
+
+  images:
+    name: Push images
+    needs: prepare
+    if: needs.prepare.outputs.same_repo == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Log in to GHCR
+        run: printf '%s' "$GITHUB_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Build and push the API image
+        run: |
+          set -euo pipefail
+          docker build -t "${{ needs.prepare.outputs.backend_image }}" .
+          .github/scripts/docker-push.sh "${{ needs.prepare.outputs.backend_image }}"
+      - name: Build and push the preview web image
+        run: |
+          set -euo pipefail
+          docker build -f mobile/preview/Dockerfile \
+            --build-arg "VITE_API_BASE_URL=${{ needs.prepare.outputs.web_url }}" \
+            --build-arg VITE_DATA_SOURCE=api \
+            -t "${{ needs.prepare.outputs.preview_image }}" \
+            mobile
+          .github/scripts/docker-push.sh "${{ needs.prepare.outputs.preview_image }}"
+
+  deploy:
+    name: Deploy preview
+    needs: [prepare, images]
+    if: needs.prepare.outputs.same_repo == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: azure/setup-helm@v4
+      - uses: azure/setup-kubectl@v4
+      - name: Check cluster credentials
+        id: cluster
+        env:
+          KUBECONFIG_DATA: ${{ secrets.KUBECONFIG }}
+        run: |
+          set -euo pipefail
+          if [ -z "$KUBECONFIG_DATA" ]; then
+            echo "configured=false" >>"$GITHUB_OUTPUT"
+            {
+              echo "## Preview cluster"
+              echo
+              echo "Images were pushed to GHCR. \`KUBECONFIG\` is not configured, so the cluster apply was skipped and this check stays green."
+              echo
+              echo "- API image: \`${{ needs.prepare.outputs.backend_image }}\`"
+              echo "- Web image: \`${{ needs.prepare.outputs.preview_image }}\`"
+              echo
+              echo "Add the \`KUBECONFIG\` secret, and \`PREVIEW_DOMAIN\`, to deploy namespace \`pr-${{ github.event.pull_request.number }}\`. See [deploy/README.md](deploy/README.md)."
+            } >>"$GITHUB_STEP_SUMMARY"
+          else
+            echo "configured=true" >>"$GITHUB_OUTPUT"
+          fi
+      - name: Deploy the preview release
+        id: deploy
+        if: steps.cluster.outputs.configured == 'true'
+        env:
+          KUBECONFIG_DATA: ${{ secrets.KUBECONFIG }}
+          GHCR_PULL_TOKEN: ${{ secrets.GHCR_PULL_TOKEN }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          TWILIO_ACCOUNT_SID: ${{ secrets.TWILIO_ACCOUNT_SID }}
+          TWILIO_AUTH_TOKEN: ${{ secrets.TWILIO_AUTH_TOKEN }}
+          TWILIO_PHONE_NUMBER: ${{ secrets.TWILIO_PHONE_NUMBER }}
+          STRIPE_SECRET_KEY: ${{ secrets.STRIPE_SECRET_KEY }}
+          STRIPE_WEBHOOK_SECRET: ${{ secrets.STRIPE_WEBHOOK_SECRET }}
+        run: |
+          set -euo pipefail
+          export KUBECONFIG="$RUNNER_TEMP/kubeconfig"
+          .github/scripts/write-kubeconfig.sh
+          ns="pr-${{ github.event.pull_request.number }}"
+          kubectl create namespace "$ns" --dry-run=client -o yaml | kubectl apply -f -
+          NAMESPACE="$ns" SECRET_NAME="loved-ones-env" .github/scripts/upsert-app-secret.sh \
+            OPENAI_API_KEY \
+            TWILIO_ACCOUNT_SID \
+            TWILIO_AUTH_TOKEN \
+            TWILIO_PHONE_NUMBER \
+            STRIPE_SECRET_KEY \
+            STRIPE_WEBHOOK_SECRET
+          pull_args=()
+          if [ -n "${GHCR_PULL_TOKEN}" ]; then
+            kubectl -n "$ns" create secret docker-registry ghcr-pull \
+              --docker-server=ghcr.io \
+              --docker-username="$GITHUB_ACTOR" \
+              --docker-password="$GHCR_PULL_TOKEN" \
+              --dry-run=client -o yaml | kubectl apply -f -
+            pull_args+=(--set "global.imagePullSecrets[0].name=ghcr-pull")
+          fi
+          helm upgrade --install loved-ones deploy/helm/loved-ones \
+            --namespace "$ns" \
+            --create-namespace \
+            --atomic \
+            --wait \
+            --timeout 10m \
+            --values deploy/helm/loved-ones/values-preview.yaml \
+            --set-string "previewEnv.prNumber=${{ github.event.pull_request.number }}" \
+            --set "previewEnv.domain=${{ needs.prepare.outputs.domain }}" \
+            --set "global.imageOwner=${{ needs.prepare.outputs.owner }}" \
+            --set "backend.image.tag=pr-${{ github.event.pull_request.number }}" \
+            --set "previewWeb.image.tag=pr-${{ github.event.pull_request.number }}" \
+            --set "ingress.tls.enabled=${{ needs.prepare.outputs.tls }}" \
+            --set "ingress.certManager.enabled=${{ needs.prepare.outputs.tls }}" \
+            "${pull_args[@]}"
+          {
+            echo "## Preview environment"
+            echo
+            echo "Deployed release \`loved-ones\` into namespace \`${ns}\`."
+            echo
+            echo "- Web: ${{ needs.prepare.outputs.web_url }}"
+            echo "- API: ${{ needs.prepare.outputs.api_url }}/api/health"
+          } >>"$GITHUB_STEP_SUMMARY"
+      - name: Comment on the pull request
+        if: always() && steps.cluster.outputs.configured != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          set -euo pipefail
+          body="$(mktemp)"
+          if [ "${{ steps.cluster.outputs.configured }}" != "true" ]; then
+            cat >"$body" <<'EOF'
+          ### Preview images are ready
+
+          The API and web images were pushed. Cluster deploy was skipped because `KUBECONFIG` is not configured yet.
+
+          - API image: `${{ needs.prepare.outputs.backend_image }}`
+          - Web image: `${{ needs.prepare.outputs.preview_image }}`
+
+          Add the `KUBECONFIG` secret to publish ${{ needs.prepare.outputs.web_url }}.
+          EOF
+          elif [ "${{ steps.deploy.outcome }}" = "success" ]; then
+            cat >"$body" <<'EOF'
+          ### Preview environment
+
+          - Web: ${{ needs.prepare.outputs.web_url }}
+          - API: ${{ needs.prepare.outputs.api_url }}/api/health
+          - Namespace: `pr-${{ github.event.pull_request.number }}`
+
+          The web app calls the API on the same host under `/api`. The dedicated API host serves the SvelteKit app and `/api/health`.
+          EOF
+          else
+            cat >"$body" <<'EOF'
+          ### Preview deploy failed
+
+          Images are in GHCR, but `helm upgrade` did not finish for namespace `pr-${{ github.event.pull_request.number }}`. Check the Preview environment workflow logs.
+          EOF
+          fi
+          .github/scripts/upsert-pr-comment.sh "$body"
+
+  teardown:
+    name: Remove preview
+    if: github.event.action == 'closed'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: azure/setup-helm@v4
+      - uses: azure/setup-kubectl@v4
+      - name: Check cluster credentials
+        id: cluster
+        env:
+          KUBECONFIG_DATA: ${{ secrets.KUBECONFIG }}
+        run: |
+          set -euo pipefail
+          if [ -z "$KUBECONFIG_DATA" ]; then
+            echo "configured=false" >>"$GITHUB_OUTPUT"
+            echo "\`KUBECONFIG\` is not configured, so preview teardown was skipped." >>"$GITHUB_STEP_SUMMARY"
+          else
+            echo "configured=true" >>"$GITHUB_OUTPUT"
+          fi
+      - name: Uninstall the preview release
+        if: steps.cluster.outputs.configured == 'true'
+        env:
+          KUBECONFIG_DATA: ${{ secrets.KUBECONFIG }}
+        run: |
+          set -euo pipefail
+          export KUBECONFIG="$RUNNER_TEMP/kubeconfig"
+          .github/scripts/write-kubeconfig.sh
+          ns="pr-${{ github.event.pull_request.number }}"
+          helm uninstall loved-ones --namespace "$ns" || true
+          kubectl delete namespace "$ns" --wait=false --ignore-not-found
+          echo "Removed Helm release \`loved-ones\` and namespace \`${ns}\`." >>"$GITHUB_STEP_SUMMARY"
+      - name: Comment on the pull request
+        if: always() && steps.cluster.outputs.configured != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          set -euo pipefail
+          body="$(mktemp)"
+          if [ "${{ steps.cluster.outputs.configured }}" = "true" ]; then
+            cat >"$body" <<'EOF'
+          ### Preview environment removed
+
+          The `loved-ones` release and namespace `pr-${{ github.event.pull_request.number }}` were deleted when this pull request closed.
+          EOF
+          else
+            cat >"$body" <<'EOF'
+          ### Preview teardown skipped
+
+          This pull request closed, and `KUBECONFIG` is not configured, so there was no cluster namespace to delete.
+          EOF
+          fi
+          .github/scripts/upsert-pr-comment.sh "$body"

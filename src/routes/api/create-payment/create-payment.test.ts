@@ -162,6 +162,35 @@ describe('POST /api/create-payment', () => {
 		}
 	});
 
+	it('accepts a return origin listed in CORS_ORIGINS', async () => {
+		const previous = process.env.CORS_ORIGINS;
+		process.env.CORS_ORIGINS = 'https://pr-12.preview.example.com';
+		try {
+			setPrivateEnv({ PUBLIC_APP_URL: 'https://loved.example' });
+			prismaMock.user.upsert.mockResolvedValue({ id: 'user_1' });
+			stripeMock.checkout.sessions.create.mockResolvedValue({
+				url: 'https://checkout.stripe.com/x'
+			});
+
+			await post({ ...body, returnOrigin: 'https://pr-12.preview.example.com/schedule' });
+			expect(stripeMock.checkout.sessions.create.mock.calls[0][0].success_url).toBe(
+				'https://pr-12.preview.example.com/success?session_id={CHECKOUT_SESSION_ID}'
+			);
+
+			stripeMock.checkout.sessions.create.mockClear();
+			await post({ ...body, returnOrigin: 'https://pr-12.preview.example.com.evil.test' });
+			expect(stripeMock.checkout.sessions.create.mock.calls[0][0].success_url).toBe(
+				'https://loved.example/success?session_id={CHECKOUT_SESSION_ID}'
+			);
+		} finally {
+			if (previous === undefined) {
+				delete process.env.CORS_ORIGINS;
+			} else {
+				process.env.CORS_ORIGINS = previous;
+			}
+		}
+	});
+
 	it('strips a trailing slash from the fallback app url', async () => {
 		setPrivateEnv({ PUBLIC_APP_URL: 'http://localhost:5173/' });
 		prismaMock.user.upsert.mockResolvedValue({ id: 'user_1' });

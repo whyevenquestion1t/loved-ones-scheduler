@@ -1,10 +1,9 @@
 import type { Handle } from '@sveltejs/kit';
-
-const LOCAL_ORIGIN = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/;
+import { isAllowedCorsOrigin } from '$lib/origins';
 
 function corsHeaders(origin: string | null): Headers {
 	const headers = new Headers();
-	if (!origin || !LOCAL_ORIGIN.test(origin)) {
+	if (!origin || !isAllowedCorsOrigin(origin, process.env.CORS_ORIGINS)) {
 		return headers;
 	}
 	headers.set('Access-Control-Allow-Origin', origin);

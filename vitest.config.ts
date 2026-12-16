@@ -8,7 +8,8 @@ export default defineConfig({
 	resolve: {
 		alias: {
 			$lib: lib,
-			'$env/static/private': privateEnv
+			'$env/static/private': privateEnv,
+			'$env/dynamic/private': privateEnv
 		}
 	},
 	test: {

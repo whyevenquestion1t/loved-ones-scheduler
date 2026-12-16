@@ -1,10 +1,10 @@
 import { json } from '@sveltejs/kit';
 import OpenAI from 'openai';
-import { OPENAI_API_KEY } from '$env/static/private';
+import { env } from '$env/dynamic/private';
 import type { RequestHandler } from './$types';
 
 const openai = new OpenAI({
-	apiKey: OPENAI_API_KEY
+	apiKey: env.OPENAI_API_KEY ?? ''
 });
 
 export const POST: RequestHandler = async ({ request }) => {

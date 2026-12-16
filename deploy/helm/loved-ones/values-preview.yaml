@@ -1,0 +1,58 @@
+# One isolated release per pull request. The workflow sets prNumber and domain.
+backend:
+  replicaCount: 1
+  image:
+    pullPolicy: Always
+  existingSecret: loved-ones-env
+  existingSecretOptional: true
+  resources:
+    requests:
+      cpu: 50m
+      memory: 192Mi
+    limits:
+      cpu: 500m
+      memory: 512Mi
+  autoscaling:
+    enabled: false
+
+previewWeb:
+  replicaCount: 1
+  image:
+    pullPolicy: Always
+  dataSource: api
+  resources:
+    requests:
+      cpu: 25m
+      memory: 48Mi
+    limits:
+      cpu: 250m
+      memory: 128Mi
+  autoscaling:
+    enabled: false
+
+migration:
+  # The bundled database is created with the release, so the hook cannot be pre-install.
+  hooks: post-install,pre-upgrade
+  waitForDatabase: true
+  runAsInitContainer: true
+
+postgresql:
+  enabled: true
+  persistence:
+    # emptyDir so a preview cluster does not need a StorageClass.
+    enabled: false
+    size: 1Gi
+
+ingress:
+  className: nginx
+  tls:
+    enabled: true
+  certManager:
+    enabled: true
+    clusterIssuer: letsencrypt-prod
+
+previewEnv:
+  enabled: true
+  prNumber: '0'
+  domain: preview.example.com
+  routing: shared
