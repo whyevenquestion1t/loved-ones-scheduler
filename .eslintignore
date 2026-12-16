@@ -1,0 +1,9 @@
+node_modules
+.svelte-kit
+build
+dist
+coverage
+mobile
+playwright-report
+test-results
+blob-report

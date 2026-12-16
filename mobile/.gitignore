@@ -65,6 +65,9 @@ yarn-error.log
 
 # testing
 /coverage
+preview/playwright-report/
+preview/test-results/
+preview/blob-report/
 
 # Yarn
 .yarn/*

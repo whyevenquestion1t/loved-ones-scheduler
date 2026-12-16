@@ -1,0 +1,11 @@
+node_modules
+.svelte-kit
+build
+dist
+coverage
+mobile
+pnpm-lock.yaml
+package-lock.json
+playwright-report
+test-results
+blob-report

@@ -90,5 +90,50 @@ test('a network failure is a readable error', async () => {
   fetchMock.mockRejectedValue(new Error('offline'));
   await expect(liveApi.listMessages('maya@example.com')).rejects.toMatchObject({
     status: 0,
+    message: 'Could not reach the server. Check your connection and try again.',
+  });
+});
+
+test('generate, payment success, and a non-json error', async () => {
+  fetchMock.mockResolvedValueOnce({
+    ok: true,
+    text: async () => JSON.stringify({message: 'Hello Elena'}),
+  });
+  await expect(
+    liveApi.generateMessage({
+      senderName: 'Maya',
+      senderEmail: 'maya@example.com',
+      recipientName: 'Elena',
+      recipientPhone: '4155550148',
+      occasion: 'Birthday',
+      scheduledFor: '2026-07-01T09:00',
+      personalNote: '',
+    }),
+  ).resolves.toEqual({message: 'Hello Elena'});
+  expect(fetchMock.mock.calls[0][0]).toBe(
+    'http://localhost:5173/api/generate-message',
+  );
+  expect(fetchMock.mock.calls[0][1].headers['Content-Type']).toBe(
+    'application/json',
+  );
+
+  fetchMock.mockResolvedValueOnce({
+    ok: true,
+    text: async () => '',
+  });
+  await expect(liveApi.getPaymentSuccess('cs 1')).resolves.toBeNull();
+  expect(fetchMock.mock.calls[1][0]).toBe(
+    'http://localhost:5173/api/payment-success?session_id=cs+1',
+  );
+  expect(fetchMock.mock.calls[1][1].headers['Content-Type']).toBeUndefined();
+
+  fetchMock.mockResolvedValueOnce({
+    ok: false,
+    status: 502,
+    text: async () => '<html>bad</html>',
+  });
+  await expect(liveApi.listMessages('maya@example.com')).rejects.toMatchObject({
+    message: 'Something went wrong. Please try again.',
+    status: 502,
   });
 });

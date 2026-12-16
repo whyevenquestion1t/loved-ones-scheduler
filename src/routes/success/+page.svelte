@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { page } from '$app/stores';
-	import { CheckCircle, Calendar, User, Phone } from 'lucide-svelte';
+	import { CheckCircle, Calendar, User } from 'lucide-svelte';
 
 	interface MessageDetails {
 		recipientName: string;

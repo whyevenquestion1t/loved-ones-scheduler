@@ -12,20 +12,14 @@ export const GET: RequestHandler = async ({ url }) => {
 		const sessionId = url.searchParams.get('session_id');
 
 		if (!sessionId) {
-			return json(
-				{ error: 'Missing session_id parameter' },
-				{ status: 400 }
-			);
+			return json({ error: 'Missing session_id parameter' }, { status: 400 });
 		}
 
 		// Retrieve the checkout session from Stripe
 		const session = await stripe.checkout.sessions.retrieve(sessionId);
 
 		if (!session.metadata) {
-			return json(
-				{ error: 'No metadata found for this session' },
-				{ status: 404 }
-			);
+			return json({ error: 'No metadata found for this session' }, { status: 404 });
 		}
 
 		// Extract message details from metadata
@@ -37,12 +31,8 @@ export const GET: RequestHandler = async ({ url }) => {
 		};
 
 		return json(messageDetails);
-
 	} catch (error) {
 		console.error('Error fetching payment success details:', error);
-		return json(
-			{ error: 'Failed to fetch payment details' },
-			{ status: 500 }
-		);
+		return json({ error: 'Failed to fetch payment details' }, { status: 500 });
 	}
 };
